@@ -86,19 +86,42 @@ func (g *Game) addToHistory(guess int) {
 	g.attempts++
 }
 
+// вывод истории попыток
+func (g Game) showHistory() {
+	if len(g.history) == 0 {
+		fmt.Println("История попыток пуста")
+		return
+	}
+
+	fmt.Println("Ваши предыдущие попытки: ")
+	for i, val := range g.history {
+		if i > 0 {
+			fmt.Print(", ")
+		}
+		fmt.Print(val)
+	}
+	fmt.Println()
+}
+
 // выбор сложности игры
-func (g *Game) setDifficulty(level string) {
+func (g *Game) setDifficulty(level string) bool {
 	g.difficulty = level
 	switch level {
 	case "easy":
 		g.rangeMin, g.rangeMax, g.maxAttempts = 1, 50, 15
 		fmt.Printf("Выбрана сложность easy. Диапазон чисел: %d - %d. Число попыток: %d\n", g.rangeMin, g.rangeMax, g.maxAttempts)
+		return true
 	case "medium":
 		g.rangeMin, g.rangeMax, g.maxAttempts = 1, 100, 10
 		fmt.Printf("Выбрана сложность medium. Диапазон чисел: %d - %d. Число попыток: %d\n", g.rangeMin, g.rangeMax, g.maxAttempts)
+		return true
 	case "hard":
 		g.rangeMin, g.rangeMax, g.maxAttempts = 1, 200, 5
 		fmt.Printf("Выбрана сложность hard. Диапазон чисел: %d - %d. Число попыток: %d\n", g.rangeMin, g.rangeMax, g.maxAttempts)
+		return true
+	default:
+		fmt.Printf("Введите правильный уровень сложности!\n")
+		return false
 	}
 }
 
@@ -108,17 +131,24 @@ func playGame() {
 	game := Game{} // инициализация игры
 
 	//выбор сложности
-	var input string
-	fmt.Print("Выберите сложность: (easy/medium/hard)")
-	fmt.Scan(&input)
+	for {
 
-	game.setDifficulty(input)
+		var input string
+		fmt.Print("Выберите сложность: (easy/medium/hard)")
+		fmt.Scan(&input)
+
+		if game.setDifficulty(input) {
+			break
+		}
+	}
 	game.generateNumber() // генерация секретного числа
 
 	// ввод числа и проверка на победу
 	for game.attempts < game.maxAttempts {
 
 		guess := getNumberInput("Введите число:")
+
+		game.addToHistory(guess)
 
 		result := game.checkGuess(guess)
 		fmt.Println(result)
@@ -127,13 +157,13 @@ func playGame() {
 			break
 		}
 
-		game.addToHistory(guess)
 		game.quantityAttempts()
+		game.showHistory()
 	}
 
 	// если попытки закончились => вывод сообщения
 	if game.attempts >= game.maxAttempts {
-		color.Red("Вы проиграли! Число было: %d", game.secretNumber)
+		color.Red("\nВы проиграли! Число было: %d", game.secretNumber)
 	}
 
 	// запись в json
